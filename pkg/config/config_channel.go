@@ -34,6 +34,7 @@ const (
 	ChannelWhatsAppNative = "whatsapp_native"
 	ChannelTeamsWebHook   = "teams_webhook"
 	ChannelMQTT           = "mqtt"
+	ChannelBale           = "bale"
 )
 
 func initChannel() {
@@ -622,6 +623,7 @@ func filterSecureFields(r RawNode, secureFields map[string]struct{}) RawNode {
 // corresponding Settings struct. InitChannelList uses reflect.New to create
 // fresh instances, avoiding repeated closure boilerplate.
 var channelSettingsFactory = map[string]any{
+	ChannelBale:           (BaleSettings{}),
 	ChannelPico:           (PicoSettings{}),
 	ChannelPicoClient:     (PicoClientSettings{}),
 	ChannelTelegram:       (TelegramSettings{}),

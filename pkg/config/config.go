@@ -352,6 +352,11 @@ type StreamingConfig struct {
 	MinGrowthChars  int  `json:"min_growth_chars,omitempty" env:"PICOCLAW_CHANNELS_TELEGRAM_STREAMING_MIN_GROWTH_CHARS"`
 }
 
+type BaleSettings struct {
+	Token   SecureString `json:"token,omitzero"      yaml:"token,omitempty" env:"PICOCLAW_CHANNELS_BALE_TOKEN"`
+	BaseURL string       `json:"base_url,omitzero"            yaml:"-"               env:"PICOCLAW_CHANNELS_BALE_BASE_URL"`
+}
+
 type WhatsAppSettings struct {
 	BridgeURL        string `json:"bridge_url"         yaml:"-" env:"PICOCLAW_CHANNELS_WHATSAPP_BRIDGE_URL"`
 	UseNative        bool   `json:"use_native"         yaml:"-" env:"PICOCLAW_CHANNELS_WHATSAPP_USE_NATIVE"`
