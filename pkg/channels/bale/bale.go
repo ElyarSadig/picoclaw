@@ -37,7 +37,7 @@ func NewBaleChannel(
 	return &BaleChannel{
 		config:      cfg,
 		BaseChannel: base,
-		bale:        NewClient(cfg.BaseURL, cfg.Token.String()),
+		bale:        NewClient(cfg.Token.String()),
 	}, nil
 }
 

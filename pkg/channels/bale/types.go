@@ -1,6 +1,9 @@
 package bale
 
-import "fmt"
+import (
+	"fmt"
+	"io"
+)
 
 type ChatAction string
 
@@ -67,16 +70,20 @@ type Chat struct {
 }
 
 type Message struct {
-	MessageID      int64     `json:"message_id"`
-	From           *User     `json:"from,omitempty"`
-	Date           int64     `json:"date"`
-	Chat           Chat      `json:"chat"`
-	Text           string    `json:"text,omitempty"`
-	ReplyToMessage *Message  `json:"reply_to_message,omitempty"`
-	EditDate       int64     `json:"edit_date,omitempty"`
-	Caption        string    `json:"caption,omitempty"`
-	Contact        *Contact  `json:"contact,omitempty"`
-	Location       *Location `json:"location,omitempty"`
+	MessageID      int64       `json:"message_id"`
+	From           *User       `json:"from,omitempty"`
+	Date           int64       `json:"date"`
+	Chat           Chat        `json:"chat"`
+	Text           string      `json:"text,omitempty"`
+	ReplyToMessage *Message    `json:"reply_to_message,omitempty"`
+	EditDate       int64       `json:"edit_date,omitempty"`
+	Caption        string      `json:"caption,omitempty"`
+	Contact        *Contact    `json:"contact,omitempty"`
+	Location       *Location   `json:"location,omitempty"`
+	Photo          []PhotoSize `json:"photo,omitempty"`
+	Document       *Document   `json:"document,omitempty"`
+	Video          *Video      `json:"video,omitempty"`
+	Audio          *Audio      `json:"audio,omitempty"`
 }
 
 type CallbackQuery struct {
@@ -132,4 +139,101 @@ func (e APIError) Error() string {
 		return fmt.Sprintf("bale api error %d: %s", e.Code, e.Description)
 	}
 	return fmt.Sprintf("bale api error: %s", e.Description)
+}
+
+type InputFile struct {
+	// Use exactly one of FileID, URL, or Reader.
+	FileID   string
+	URL      string
+	Reader   io.Reader
+	FileName string
+}
+
+func InputFileID(fileID string) InputFile {
+	return InputFile{FileID: fileID}
+}
+
+func InputFileURL(rawURL string) InputFile {
+	return InputFile{URL: rawURL}
+}
+
+func InputFileReader(r io.Reader, fileName string) InputFile {
+	return InputFile{Reader: r, FileName: fileName}
+}
+
+func (f InputFile) value() string {
+	if f.FileID != "" {
+		return f.FileID
+	}
+	return f.URL
+}
+
+type PhotoSize struct {
+	FileID       string `json:"file_id"`
+	FileUniqueID string `json:"file_unique_id,omitempty"`
+	Width        int    `json:"width"`
+	Height       int    `json:"height"`
+	FileSize     int64  `json:"file_size,omitempty"`
+}
+
+type Document struct {
+	FileID       string     `json:"file_id"`
+	FileUniqueID string     `json:"file_unique_id,omitempty"`
+	FileName     string     `json:"file_name,omitempty"`
+	Thumbnail    *PhotoSize `json:"thumbnail,omitempty"`
+	MimeType     string     `json:"mime_type,omitempty"`
+	FileSize     int64      `json:"file_size,omitempty"`
+}
+
+type Video struct {
+	FileID       string `json:"file_id"`
+	FileUniqueID string `json:"file_unique_id,omitempty"`
+	Width        int    `json:"width"`
+	Height       int    `json:"height"`
+	Duration     int    `json:"duration"`
+	FileName     string `json:"file_name,omitempty"`
+	MimeType     string `json:"mime_type,omitempty"`
+	FileSize     int64  `json:"file_size,omitempty"`
+}
+
+type Audio struct {
+	FileID       string `json:"file_id"`
+	FileUniqueID string `json:"file_unique_id,omitempty"`
+	Duration     int    `json:"duration"`
+	FileName     string `json:"file_name,omitempty"`
+	Title        string `json:"title,omitempty"`
+	MimeType     string `json:"mime_type,omitempty"`
+	FileSize     int64  `json:"file_size,omitempty"`
+}
+
+type SendPhotoRequest struct {
+	ChatID           int64
+	Photo            InputFile
+	Caption          string
+	ReplyToMessageID int64
+	ParseMode        string
+}
+
+type SendVideoRequest struct {
+	ChatID           int64
+	Video            InputFile
+	Caption          string
+	ReplyToMessageID int64
+	ParseMode        string
+}
+
+type SendDocumentRequest struct {
+	ChatID           int64
+	Document         InputFile
+	Caption          string
+	ReplyToMessageID int64
+	ParseMode        string
+}
+
+type SendAudioRequest struct {
+	ChatID           int64
+	Audio            InputFile
+	Caption          string
+	ReplyToMessageID int64
+	ParseMode        string
 }
