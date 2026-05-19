@@ -57,8 +57,6 @@ func (c *Client) postForm(ctx context.Context, method string, form url.Values, o
 		return err
 	}
 
-	fmt.Println("DATA:", string(data))
-
 	return decodeAPIResponse(data, out)
 }
 
@@ -227,6 +225,10 @@ func (c *Client) SendAudio(ctx context.Context, req SendAudioRequest) (*Message,
 	}
 
 	return &msg, nil
+}
+
+func (c *Client) GetFileURL(fileID string) string {
+	return fmt.Sprintf("%s/file/bot%s/%s", c.BaseURL, c.Token, fileID)
 }
 
 func (c *Client) GetFile(ctx context.Context, fileID string) ([]byte, error) {
