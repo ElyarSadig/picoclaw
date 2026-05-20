@@ -12,6 +12,7 @@ import (
 	"github.com/sipeed/picoclaw/pkg/config"
 	"github.com/sipeed/picoclaw/pkg/identity"
 	"github.com/sipeed/picoclaw/pkg/logger"
+	"github.com/sipeed/picoclaw/pkg/media"
 	"github.com/sipeed/picoclaw/pkg/utils"
 )
 
@@ -123,10 +124,10 @@ func (c *BaleChannel) Stop(ctx context.Context) error {
 	return nil
 }
 
-func (c *BaleChannel) downloadAndStore(kind, fileID, filename string, extra map[string]any) []string {
+func (c *BaleChannel) downloadAndStore(kind, fileID, filename, chatID, messageID string, extra map[string]any) []string {
 	if strings.TrimSpace(fileID) == "" {
 		logger.DebugCF("bale", "Skipping media without file_id", map[string]any{
-			"kind":       kind,
+			"kind": kind,
 		})
 		return nil
 	}
@@ -134,16 +135,16 @@ func (c *BaleChannel) downloadAndStore(kind, fileID, filename string, extra map[
 	filename = strings.TrimSpace(filename)
 	if filename == "" {
 		logger.DebugCF("bale", "Skipping media without filename", map[string]any{
-			"kind":       kind,
-			"file_id":    fileID,
+			"kind":    kind,
+			"file_id": fileID,
 		})
 		return nil
 	}
 
 	fields := map[string]any{
-		"kind":       kind,
-		"file_id":    fileID,
-		"filename":   filename,
+		"kind":     kind,
+		"file_id":  fileID,
+		"filename": filename,
 	}
 	for k, v := range extra {
 		fields[k] = v
@@ -155,7 +156,6 @@ func (c *BaleChannel) downloadAndStore(kind, fileID, filename string, extra map[
 	localPath := utils.DownloadFile(urlStr, filename, utils.DownloadOptions{
 		LoggerPrefix: "bale",
 	})
-
 	if localPath == "" {
 		logger.ErrorCF("bale", "Failed to downloadAndStore inbound media", fields)
 		return nil
@@ -169,7 +169,24 @@ func (c *BaleChannel) downloadAndStore(kind, fileID, filename string, extra map[
 		"ref":        localPath,
 	})
 
-	return []string{localPath}
+	store := c.GetMediaStore()
+	if store == nil {
+		logger.DebugCF("bale", "returning default local_path", map[string]any{
+			"kind":       kind,
+			"file_id":    fileID,
+			"filename":   filename,
+			"local_path": localPath,
+			"ref":        localPath,
+		})
+		return []string{localPath}
+	}
+
+	ref, err := store.Store(localPath, media.MediaMeta{}, channels.BuildMediaScope("bale", chatID, messageID))
+	if err != nil {
+		return []string{localPath}
+	}
+
+	return []string{ref}
 }
 
 func (c *BaleChannel) handleMessage(u Update) {
@@ -289,29 +306,31 @@ func (c *BaleChannel) handleMessage(u Update) {
 	if len(msg.Photo) > 0 {
 		photo := msg.Photo[len(msg.Photo)-1]
 
-		refs := c.downloadAndStore("photo", photo.FileID, "photo.jpg", map[string]any{
-			"index":     len(msg.Photo) - 1,
-			"file_size": photo.FileSize,
-			"width":     photo.Width,
-			"height":    photo.Height,
-		})
+		refs := c.downloadAndStore("photo", photo.FileID, msg.Document.FileName, chatID, messageID,
+			map[string]any{
+				"index":     len(msg.Photo) - 1,
+				"file_size": photo.FileSize,
+				"width":     photo.Width,
+				"height":    photo.Height,
+			})
 
 		mediaRefs = append(mediaRefs, refs...)
 	}
 
 	if msg.Video != nil {
-		refs := c.downloadAndStore("video", msg.Video.FileID, msg.Video.FileName, map[string]any{
-			"file_size": msg.Video.FileSize,
-			"width":     msg.Video.Width,
-			"height":    msg.Video.Height,
-			"duration":  msg.Video.Duration,
-			"mime_type": msg.Video.MimeType,
-		})
+		refs := c.downloadAndStore("video", msg.Video.FileID, msg.Video.FileName, chatID, messageID,
+			map[string]any{
+				"file_size": msg.Video.FileSize,
+				"width":     msg.Video.Width,
+				"height":    msg.Video.Height,
+				"duration":  msg.Video.Duration,
+				"mime_type": msg.Video.MimeType,
+			})
 		mediaRefs = append(mediaRefs, refs...)
 	}
 
 	if msg.Document != nil {
-		refs := c.downloadAndStore("document", msg.Document.FileID, msg.Document.FileName, map[string]any{
+		refs := c.downloadAndStore("document", msg.Document.FileID, msg.Document.FileName, chatID, messageID, map[string]any{
 			"file_size": msg.Document.FileSize,
 			"mime_type": msg.Document.MimeType,
 		})
@@ -324,7 +343,7 @@ func (c *BaleChannel) handleMessage(u Update) {
 			filename = msg.Audio.Title
 		}
 
-		refs := c.downloadAndStore("audio", msg.Audio.FileID, filename, map[string]any{
+		refs := c.downloadAndStore("audio", msg.Audio.FileID, filename, chatID, messageID, map[string]any{
 			"file_size": msg.Audio.FileSize,
 			"duration":  msg.Audio.Duration,
 			"title":     msg.Audio.Title,
@@ -349,6 +368,7 @@ func (c *BaleChannel) handleMessage(u Update) {
 		"chat_id":     chatID,
 		"message_id":  messageID,
 		"sender_id":   sender.CanonicalID,
+		"media_refs":  mediaRefs,
 		"content_len": len(content),
 		"media_count": len(mediaRefs),
 	})
